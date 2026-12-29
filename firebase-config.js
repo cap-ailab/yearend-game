@@ -2,20 +2,18 @@
  * =====================================================================
  *  Firebase 即時連線設定檔（host.html 與 player.html 共用）
  * =====================================================================
- *  請依照 SETUP_GUIDE.md 步驟，將 Firebase Console 產生的設定貼入下方。
- *  若尚未設定（保持 YOUR_... 預設值），player.html 會自動以「單機試玩模式」運作。
  */
 window.SQUID_FIREBASE_CONFIG = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
-  databaseURL: "https://YOUR_PROJECT_ID-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId: "YOUR_PROJECT_ID",
-  storageBucket: "YOUR_PROJECT_ID.appspot.com",
-  messagingSenderId: "YOUR_SENDER_ID",
-  appId: "YOUR_APP_ID"
+  apiKey: "AIzaSyA6_m0Wv6u1-DTe4Jtw37Qe-HSGZowQQck",
+  authDomain: "yearend-game.firebaseapp.com",
+  databaseURL: "https://yearend-game-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "yearend-game",
+  storageBucket: "yearend-game.firebasestorage.app",
+  messagingSenderId: "261535612129",
+  appId: "1:261535612129:web:7d0de6c5de92e6de1e0ba0"
 };
 
-// 預設房間代碼（網址未帶 ?room= 時使用，可改成今年尾牙代號）
+// 預設房間代碼（網址未帶 ?room= 時使用）
 window.SQUID_DEFAULT_ROOM = "VIP2026";
 
 window.isSquidFirebaseConfigured = function () {
