@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>主持人投影大螢幕｜一二三木頭人 20人即時排行榜</title>
+  <title>主持人投影大螢幕｜一二三木頭人 18人即時排行榜</title>
   <!-- Firebase Realtime Database (Compat SDK) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
@@ -879,7 +879,7 @@
 
   <div class="countdown-overlay" id="countdownOverlay">
     <div class="cd-num" id="cdNum">3</div>
-    <div class="cd-tip" id="cdTip">全場 20 位參賽者準備！</div>
+    <div class="cd-tip" id="cdTip">全場 18 位參賽者準備！</div>
   </div>
   <div class="toast" id="toast"></div>
 
@@ -894,7 +894,7 @@
         </div>
         <div>
           <div class="brand-title">一二三木頭人・尾牙即時戰況大螢幕</div>
-          <div class="brand-sub">ONLINE RED LIGHT, GREEN LIGHT · 60M / 60S · 退回起點制</div>
+          <div class="brand-sub">ONLINE RED LIGHT, GREEN LIGHT · 18人3組(每組6人) · 60M / 60S</div>
         </div>
       </div>
 
@@ -903,7 +903,8 @@
           <span class="status-dot"></span>
           <span id="connText">檢查連線中…</span>
         </div>
-        <button type="button" class="btn" id="demoBtn">🧪 模擬 20 人試跑</button>
+        <button type="button" class="btn" id="demoBtn">🧪 模擬 18 人試跑</button>
+        <button type="button" class="btn" id="reshuffleBtn">🎲 重新隨機分組</button>
         <button type="button" class="btn" id="soundToggleBtn">🔊 大螢幕配樂：開</button>
         <button type="button" class="btn btn-danger" id="clearRoomBtn">🗑️ 清空名單</button>
       </div>
@@ -934,15 +935,15 @@
 
       <div class="lobby-right">
         <div class="roster-header">
-          <div class="roster-count">已報到參賽者：<span id="joinedCount">0</span> / 20 人</div>
+          <div class="roster-count">已報到參賽者：<span id="joinedCount">0</span> / 18 人</div>
           <div class="team-chips" id="lobbyTeamCounts"></div>
         </div>
 
         <div class="roster-grid" id="rosterGrid">
           <div class="empty-roster">
-            請 20 位同事用手機掃描左側 QR Code<br/>
-            輸入「參賽名字」並選擇組別（○ 紅隊 / △ 藍隊 / □ 個人賽）<br/>
-            報到成功後會即時出現在此畫面！
+            請 18 位同事用手機掃描左側 QR Code<br/>
+            輸入「參賽名字」後由系統自動隨機分配組別<br/>
+            （○ 紅隊 / △ 藍隊 / □ 綠隊，每組上限 6 人）！
           </div>
         </div>
       </div>
@@ -996,10 +997,10 @@
           </div>
           <div class="tb-row">
             <div class="tb-meta">
-              <span class="tb-label" style="color:#00E676;">□ 個人賽</span>
-              <span id="tbSoloStat">0.0m（0 人完賽）</span>
+              <span class="tb-label" style="color:#00E676;">□ 綠隊 GREEN</span>
+              <span id="tbGreenStat">0.0m（0 人完賽）</span>
             </div>
-            <div class="tb-bar-bg"><div class="tb-bar-fill" id="tbSoloBar" style="background:#00E676;"></div></div>
+            <div class="tb-bar-bg"><div class="tb-bar-fill" id="tbGreenBar" style="background:#00E676;"></div></div>
           </div>
         </div>
 
@@ -1011,7 +1012,7 @@
 
       <div class="race-board">
         <div class="board-head">
-          <div class="board-title">🏁 20 人即時衝刺排行榜（目標 60m）</div>
+          <div class="board-title">🏁 18 人即時衝刺排行榜（目標 60m）</div>
           <div class="board-meta" id="raceMetaText">已完賽 0 / 0 人</div>
         </div>
         <div class="lanes-grid" id="lanesGrid"></div>
@@ -1046,7 +1047,7 @@
 
       <div class="full-table-card">
         <div style="display:flex;justify-content:space-between;align-items:center;">
-          <div class="board-title">📊 完整名次排行榜（1～20 名）</div>
+          <div class="board-title">📊 完整名次排行榜（1～18 名）</div>
           <div class="board-meta">排序規則：先完賽（時間短勝）→ 距離遠 → 歸零次數少</div>
         </div>
         <div class="table-wrap">
@@ -1074,6 +1075,8 @@
     (() => {
       const TOTAL_TIME = 60.0;
       const GOAL_DIST = 60;
+      const MAX_PLAYERS = 18;
+      const TEAM_CAP = 6;
 
       const TEAMS = {
         red: {
@@ -1088,13 +1091,18 @@
           color: '#29B6F6',
           svg: '<svg viewBox="0 0 24 24" fill="none"><polygon points="12,3.5 21,19.5 3,19.5" stroke="#29B6F6" stroke-width="3" stroke-linejoin="round"/></svg>'
         },
-        solo: {
-          label: '個人賽',
-          short: '□ 個人賽',
+        green: {
+          label: '綠隊 GREEN',
+          short: '□ 綠隊',
           color: '#00E676',
           svg: '<svg viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" stroke="#00E676" stroke-width="3" stroke-linejoin="round"/></svg>'
         }
       };
+
+      function normalizeTeamKey(t) {
+        if (t === 'red' || t === 'blue' || t === 'green') return t;
+        return 'green';
+      }
 
       const $ = (id) => document.getElementById(id);
       const hostBgm = $('hostBgm');
@@ -1222,7 +1230,7 @@
       function initFirebase() {
         if (!window.isSquidFirebaseConfigured || !window.isSquidFirebaseConfigured()) {
           $('connStatus').className = 'status-pill';
-          $('connText').textContent = '尚未填入 Firebase 設定（可點右側模擬 20 人）';
+          $('connText').textContent = '尚未填入 Firebase 設定（可點右側模擬 18 人）';
           return false;
         }
         try {
@@ -1304,12 +1312,12 @@
 
       function computeTeamStats(list) {
         const stats = {
-          red:  { count: 0, sumDist: 0, finished: 0, avgDist: 0 },
-          blue: { count: 0, sumDist: 0, finished: 0, avgDist: 0 },
-          solo: { count: 0, sumDist: 0, finished: 0, avgDist: 0 }
+          red:   { key: 'red',   count: 0, sumDist: 0, finished: 0, avgDist: 0 },
+          blue:  { key: 'blue',  count: 0, sumDist: 0, finished: 0, avgDist: 0 },
+          green: { key: 'green', count: 0, sumDist: 0, finished: 0, avgDist: 0 }
         };
         list.forEach((p) => {
-          const k = TEAMS[p.team] ? p.team : 'solo';
+          const k = normalizeTeamKey(p.team);
           stats[k].count++;
           stats[k].sumDist += (p.distance || 0);
           if (p.finished) stats[k].finished++;
@@ -1342,22 +1350,22 @@
         // 1. 報到室渲染
         $('joinedCount').textContent = String(sorted.length);
         $('lobbyTeamCounts').innerHTML = `
-          <span class="team-chip" style="color:#FF2E88;"><span class="shape-icon">${TEAMS.red.svg}</span> 紅隊 ${tStats.red.count} 人</span>
-          <span class="team-chip" style="color:#29B6F6;"><span class="shape-icon">${TEAMS.blue.svg}</span> 藍隊 ${tStats.blue.count} 人</span>
-          <span class="team-chip" style="color:#00E676;"><span class="shape-icon">${TEAMS.solo.svg}</span> 個人賽 ${tStats.solo.count} 人</span>
+          <span class="team-chip" style="color:#FF2E88;"><span class="shape-icon">${TEAMS.red.svg}</span> 紅隊 ${tStats.red.count}/${TEAM_CAP}</span>
+          <span class="team-chip" style="color:#29B6F6;"><span class="shape-icon">${TEAMS.blue.svg}</span> 藍隊 ${tStats.blue.count}/${TEAM_CAP}</span>
+          <span class="team-chip" style="color:#00E676;"><span class="shape-icon">${TEAMS.green.svg}</span> 綠隊 ${tStats.green.count}/${TEAM_CAP}</span>
         `;
 
         const grid = $('rosterGrid');
         if (sorted.length === 0) {
           grid.innerHTML = `
             <div class="empty-roster">
-              請 20 位同事用手機掃描左側 QR Code<br/>
-              輸入「參賽名字」並選擇組別（○ 紅隊 / △ 藍隊 / □ 個人賽）<br/>
-              報到成功後會即時出現在此畫面！
+              請 18 位同事用手機掃描左側 QR Code<br/>
+              輸入「參賽名字」後由系統自動隨機分配組別<br/>
+              （○ 紅隊 / △ 藍隊 / □ 綠隊，每組上限 6 人）！
             </div>`;
         } else {
           grid.innerHTML = sorted.map((p) => {
-            const t = TEAMS[p.team] || TEAMS.solo;
+            const t = TEAMS[normalizeTeamKey(p.team)];
             return `
               <div class="player-chip">
                 <span class="shape-icon">${t.svg}</span>
@@ -1376,13 +1384,13 @@
         $('tbRedBar').style.width = `${Math.min(100, (tStats.red.avgDist / GOAL_DIST) * 100)}%`;
         $('tbBlueStat').textContent = `${tStats.blue.avgDist.toFixed(1)}m（${tStats.blue.finished}/${tStats.blue.count} 完賽）`;
         $('tbBlueBar').style.width = `${Math.min(100, (tStats.blue.avgDist / GOAL_DIST) * 100)}%`;
-        $('tbSoloStat').textContent = `${tStats.solo.avgDist.toFixed(1)}m（${tStats.solo.finished}/${tStats.solo.count} 完賽）`;
-        $('tbSoloBar').style.width = `${Math.min(100, (tStats.solo.avgDist / GOAL_DIST) * 100)}%`;
+        $('tbGreenStat').textContent = `${tStats.green.avgDist.toFixed(1)}m（${tStats.green.finished}/${tStats.green.count} 完賽）`;
+        $('tbGreenBar').style.width = `${Math.min(100, (tStats.green.avgDist / GOAL_DIST) * 100)}%`;
 
         const now = Date.now();
         $('lanesGrid').innerHTML = sorted.map((p, idx) => {
           const rank = idx + 1;
-          const t = TEAMS[p.team] || TEAMS.solo;
+          const t = TEAMS[normalizeTeamKey(p.team)];
           const pct = Math.min(100, ((p.distance || 0) / GOAL_DIST) * 100);
           const recentPenalty = p.lastPenaltyAt && (now - p.lastPenaltyAt < 1400);
           const rankClass = rank <= 3 ? `rank-${rank}` : '';
@@ -1437,7 +1445,7 @@
           if (!p) {
             return `<div class="pod-card ${meta[i].cls}"><div class="pod-medal">${meta[i].medal}</div><div class="pod-sub">從缺</div></div>`;
           }
-          const t = TEAMS[p.team] || TEAMS.solo;
+          const t = TEAMS[normalizeTeamKey(p.team)];
           return `
             <div class="pod-card ${meta[i].cls}">
               <div class="pod-medal">${meta[i].medal}</div>
@@ -1447,25 +1455,32 @@
             </div>`;
         }).join('');
 
-        // 紅隊 vs 藍隊 團體勝負判定
-        if (tStats.red.count === 0 && tStats.blue.count === 0) {
-          $('twName').textContent = '個人賽制場次';
-          $('twSub').textContent = `共 ${tStats.solo.count} 人參戰，平均衝刺 ${tStats.solo.avgDist.toFixed(1)}m`;
-        } else if (Math.abs(tStats.red.avgDist - tStats.blue.avgDist) < 0.05 && tStats.red.finished === tStats.blue.finished) {
-          $('twName').textContent = '🤝 紅藍兩隊平手！';
-          $('twSub').textContent = `○ 紅隊 ${tStats.red.avgDist.toFixed(1)}m vs △ 藍隊 ${tStats.blue.avgDist.toFixed(1)}m`;
+        // 紅隊 vs 藍隊 vs 綠隊 三組團體勝負判定
+        const activeTeams = [tStats.red, tStats.blue, tStats.green].filter((s) => s.count > 0);
+        if (activeTeams.length === 0) {
+          $('twName').textContent = '尚無參賽紀錄';
+          $('twSub').textContent = '';
         } else {
-          const redWins = tStats.red.avgDist > tStats.blue.avgDist ||
-            (Math.abs(tStats.red.avgDist - tStats.blue.avgDist) < 0.05 && tStats.red.finished > tStats.blue.finished);
-          $('twName').innerHTML = redWins
-            ? '<span style="color:#FF2E88;">○ 紅隊 RED 獲勝！</span>'
-            : '<span style="color:#29B6F6;">△ 藍隊 BLUE 獲勝！</span>';
+          activeTeams.sort((a, b) => {
+            if (Math.abs(b.avgDist - a.avgDist) >= 0.05) return b.avgDist - a.avgDist;
+            return b.finished - a.finished;
+          });
+          const best = activeTeams[0];
+          const tied = activeTeams.filter(
+            (s) => Math.abs(s.avgDist - best.avgDist) < 0.05 && s.finished === best.finished
+          );
+          if (tied.length > 1) {
+            $('twName').innerHTML = `🤝 ${tied.map((s) => TEAMS[s.key].short).join(' & ')} 並列第一！`;
+          } else {
+            const winT = TEAMS[best.key];
+            $('twName').innerHTML = `<span style="color:${winT.color};">${winT.short} ${winT.label.split(' ')[1] || ''} 獲勝！</span>`;
+          }
           $('twSub').textContent =
-            `○ 紅隊均距 ${tStats.red.avgDist.toFixed(1)}m（${tStats.red.finished}完賽） vs △ 藍隊均距 ${tStats.blue.avgDist.toFixed(1)}m（${tStats.blue.finished}完賽）`;
+            `○ 紅 ${tStats.red.avgDist.toFixed(1)}m(${tStats.red.finished}完) ｜ △ 藍 ${tStats.blue.avgDist.toFixed(1)}m(${tStats.blue.finished}完) ｜ □ 綠 ${tStats.green.avgDist.toFixed(1)}m(${tStats.green.finished}完)`;
         }
 
         $('rankingTbody').innerHTML = sorted.map((p, idx) => {
-          const t = TEAMS[p.team] || TEAMS.solo;
+          const t = TEAMS[normalizeTeamKey(p.team)];
           return `
             <tr>
               <td style="font-weight:900;color:${idx < 3 ? '#FFD54F' : '#fff'};">第 ${idx + 1} 名</td>
@@ -1550,7 +1565,7 @@
       function startSynchronizedRace() {
         const count = Object.keys(state.players).length;
         if (count === 0) {
-          showToast('目前還沒有參賽者報到喔！可以先點右上角「模擬 20 人試跑」預覽');
+          showToast('目前還沒有參賽者報到喔！可以先點右上角「模擬 18 人試跑」預覽');
           return;
         }
         ensureAudio();
@@ -1747,26 +1762,34 @@
         renderPodium(sorted, computeTeamStats(sorted));
       }
 
-      // ==================== 20 人模擬試跑模式（免 Firebase 可先展示） ====================
-      function loadDemo20Players() {
+      // ==================== 18 人模擬試跑模式（3組各6人隨機分組） ====================
+      function loadDemo18Players() {
         stopRaceTimers();
         state.demoMode = true;
         state.status = 'lobby';
         const names = [
-          'Amber', '行銷阿明', '業務小美', '工程師Ken', '設計Yuki',
-          '人資Cindy', '財務大衛', 'PM小宇', '企劃Tina', '客服阿豪',
-          '主管Eric', '總務Lily', '品管阿哲', '法務Nina', '營運Kevin',
-          '研發小安', '採購Momo', '公關Leo', '秘書Vivi', '實習生阿寶'
+          'Amber', '行銷阿明', '業務小美', '工程師Ken', '設計Yuki', '人資Cindy',
+          '財務大衛', 'PM小宇', '企劃Tina', '客服阿豪', '主管Eric', '總務Lily',
+          '品管阿哲', '法務Nina', '營運Kevin', '研發小安', '採購Momo', '公關Leo'
         ];
-        const teams = ['red', 'blue', 'red', 'blue', 'solo'];
+        // 產生精確 6紅 + 6藍 + 6綠 並隨機洗牌
+        const teamPool = [
+          ...Array(TEAM_CAP).fill('red'),
+          ...Array(TEAM_CAP).fill('blue'),
+          ...Array(TEAM_CAP).fill('green')
+        ];
+        for (let i = teamPool.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [teamPool[i], teamPool[j]] = [teamPool[j], teamPool[i]];
+        }
         state.players = {};
         names.forEach((n, idx) => {
           const id = `demo_${idx + 1}`;
           state.players[id] = {
             id,
-            playerNum: String(101 + idx * 17).padStart(3, '0'),
+            playerNum: String(101 + idx * 19).padStart(3, '0'),
             name: n,
-            team: teams[idx % teams.length],
+            team: teamPool[idx],
             distance: 0,
             penalties: 0,
             peakCps: 0,
@@ -1776,10 +1799,36 @@
           };
         });
         $('connStatus').className = 'status-pill demo';
-        $('connText').textContent = '模擬展示模式（20 人虛擬參賽者）';
+        $('connText').textContent = '模擬展示模式（18 人 · 3組各6人）';
         switchView('lobbyView');
         renderAllPlayerViews();
-        showToast('已載入 20 位模擬同事！點「全場同步開始遊戲」體驗大螢幕排行');
+        showToast('已載入 18 位模擬同事（紅/藍/綠各6人）！點「全場同步開始遊戲」體驗');
+      }
+
+      function reshuffleTeams() {
+        const ids = Object.keys(state.players);
+        if (ids.length === 0) {
+          showToast('目前還沒有人報到喔！');
+          return;
+        }
+        // 先洗牌玩家順序，再輪流均勻分進紅/藍/綠（每組最多 6 人）
+        const shuffledIds = [...ids];
+        for (let i = shuffledIds.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [shuffledIds[i], shuffledIds[j]] = [shuffledIds[j], shuffledIds[i]];
+        }
+        const order = ['red', 'blue', 'green'];
+        const updates = {};
+        shuffledIds.forEach((id, idx) => {
+          const newTeam = order[idx % 3];
+          state.players[id].team = newTeam;
+          updates[`${id}/team`] = newTeam;
+        });
+        if (!state.demoMode && state.playersRef) {
+          state.playersRef.update(updates);
+        }
+        renderAllPlayerViews();
+        showToast('🎲 已重新隨機分配紅 / 藍 / 綠三組！');
       }
 
       function startDemoSimulation(startedAt) {
@@ -1837,7 +1886,8 @@
         }
       });
 
-      $('demoBtn').addEventListener('click', loadDemo20Players);
+      $('demoBtn').addEventListener('click', loadDemo18Players);
+      $('reshuffleBtn').addEventListener('click', reshuffleTeams);
 
       $('clearRoomBtn').addEventListener('click', () => {
         stopRaceTimers();
@@ -1884,13 +1934,13 @@
 
       $('copyRankingBtn').addEventListener('click', () => {
         const sorted = getSortedPlayers();
-        const lines = ['🏆 一二三木頭人・尾牙完整排行榜'];
+        const lines = ['🏆 一二三木頭人・尾牙完整排行榜（18人 紅/藍/綠）'];
         sorted.forEach((p, idx) => {
-          const t = TEAMS[p.team] || TEAMS.solo;
+          const t = TEAMS[normalizeTeamKey(p.team)];
           const status = p.finished ? `通關 ${Number(p.finishTime).toFixed(2)}s` : `${p.distance || 0}m`;
           lines.push(`第${idx + 1}名｜#${p.playerNum} ${p.name} (${t.short})｜${status}｜歸零${p.penalties || 0}次`);
         });
-        navigator.clipboard?.writeText(lines.join('\n')).then(() => showToast('已複製 1~20 名完整排行榜文字！'));
+        navigator.clipboard?.writeText(lines.join('\n')).then(() => showToast('已複製 1~18 名完整排行榜文字！'));
       });
 
       // 初始化

@@ -328,11 +328,41 @@
       color: #fff;
       box-shadow: 0 0 14px rgba(41, 182, 246, 0.35);
     }
-    .team-btn.selected[data-team="solo"] {
+    .team-btn.selected[data-team="green"] {
       border-color: var(--green);
       background: rgba(0, 230, 118, 0.18);
       color: #fff;
       box-shadow: 0 0 14px rgba(0, 230, 118, 0.3);
+    }
+    .team-auto-card {
+      background: var(--bg-elevated);
+      border: 1.5px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 10px 6px;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 800;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .team-slot-count {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .team-auto-note {
+      margin-top: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--pink-bright);
+      background: rgba(237, 27, 118, 0.12);
+      border: 1px dashed rgba(237, 27, 118, 0.45);
+      border-radius: 10px;
+      padding: 7px 10px;
+      text-align: center;
     }
 
     /* 遊戲設定區 */
@@ -1283,27 +1313,31 @@
           autocomplete="off"
         />
 
-        <div class="field-label">選擇所屬組別</div>
-        <div class="team-grid" id="teamSelector">
-          <button type="button" class="team-btn selected" data-team="red">
+        <div class="field-label">自動隨機分組（3 組 · 每組上限 6 人，共 18 人）</div>
+        <div class="team-grid" id="teamPreview">
+          <div class="team-auto-card" style="border-color:rgba(255,46,136,0.45);">
             <span class="team-shape" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="#FF2E88" stroke-width="3"/></svg>
             </span>
-            紅隊 RED
-          </button>
-          <button type="button" class="team-btn" data-team="blue">
+            <span>紅隊 RED</span>
+            <span class="team-slot-count" id="teamCountRed">上限 6 人</span>
+          </div>
+          <div class="team-auto-card" style="border-color:rgba(41,182,246,0.45);">
             <span class="team-shape" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none"><polygon points="12,3.5 21,19.5 3,19.5" stroke="#29B6F6" stroke-width="3" stroke-linejoin="round"/></svg>
             </span>
-            藍隊 BLUE
-          </button>
-          <button type="button" class="team-btn" data-team="solo">
+            <span>藍隊 BLUE</span>
+            <span class="team-slot-count" id="teamCountBlue">上限 6 人</span>
+          </div>
+          <div class="team-auto-card" style="border-color:rgba(0,230,118,0.45);">
             <span class="team-shape" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" stroke="#00E676" stroke-width="3" stroke-linejoin="round"/></svg>
             </span>
-            個人賽
-          </button>
+            <span>綠隊 GREEN</span>
+            <span class="team-slot-count" id="teamCountGreen">上限 6 人</span>
+          </div>
         </div>
+        <div class="team-auto-note">🎲 報到進場時由系統自動隨機抽籤分組！</div>
       </div>
 
       <div class="card">
@@ -1373,7 +1407,7 @@
             <span id="waitPlayerMeta">#456 玩家 · 紅隊</span>
           </div>
           <div>
-            <span class="wait-count-pill" id="waitRoomCount">目前已報到 1 / 20 人</span>
+            <span class="wait-count-pill" id="waitRoomCount">目前已報到 1 / 18 人</span>
           </div>
           <div class="btn-row">
             <button type="button" class="secondary-btn" id="editProfileBtn">修改資料</button>
@@ -1514,6 +1548,8 @@
       // ==================== 狀態與設定 ====================
       const TOTAL_GAME_TIME = 60.0; // 鎖定限時 60 秒
       const LOCKED_GOAL = 60;       // 鎖定衝刺目標 60m
+      const MAX_PLAYERS = 18;       // 上限 18 人（3 組 × 每組 6 人）
+      const TEAM_CAP = 6;           // 每組上限 6 人
       const RED_GRACE_MS = 100;     // 紅燈鎖定後的極短視覺寬容(ms)
       const SHAKE_THRESHOLD = 4.2;  // 紅燈手機晃動加速度門檻
 
@@ -1528,12 +1564,17 @@
           color: '#29B6F6',
           svg: '<svg viewBox="0 0 24 24" fill="none"><polygon points="12,3.5 21,19.5 3,19.5" stroke="#29B6F6" stroke-width="3" stroke-linejoin="round"/></svg>'
         },
-        solo: {
-          label: '個人賽',
+        green: {
+          label: '綠隊 GREEN',
           color: '#00E676',
           svg: '<svg viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" stroke="#00E676" stroke-width="3" stroke-linejoin="round"/></svg>'
         }
       };
+
+      function normalizeTeamKey(t) {
+        if (t === 'red' || t === 'blue' || t === 'green') return t;
+        return 'green';
+      }
 
       const state = {
         playerNum: '456',
@@ -1793,14 +1834,6 @@
       // ==================== 報到頁事件 ====================
       setPlayerNum(randomPlayerNum());
 
-      $('teamSelector').addEventListener('click', (e) => {
-        const btn = e.target.closest('.team-btn');
-        if (!btn) return;
-        $('teamSelector').querySelectorAll('.team-btn').forEach((b) => b.classList.remove('selected'));
-        btn.classList.add('selected');
-        state.team = btn.dataset.team;
-      });
-
       async function requestMotionPermissionIfNeeded() {
         if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
           try {
@@ -1957,9 +1990,41 @@
           state.gameRef = roomRef.child('game');
 
           $('lobbyBadge').textContent = `🟢 連線賽場 · 房間 ${state.roomId}`;
-          $('startBtn').textContent = '報到進場 JOIN';
+          $('startBtn').textContent = '🎲 隨機分組並報到 JOIN';
+
+          // 預先監聽人數，在報到頁即時顯示各組剩餘名額
+          state.playersRef.on('value', (snap) => {
+            state.allPlayersCache = snap.val() || {};
+            updateLobbyTeamSlots();
+            updateLiveRankUI();
+          });
         } catch (_) {
           state.onlineMode = false;
+        }
+      }
+
+      function updateLobbyTeamSlots() {
+        const counts = { red: 0, blue: 0, green: 0 };
+        Object.values(state.allPlayersCache || {}).forEach((p) => {
+          const k = normalizeTeamKey(p.team);
+          counts[k]++;
+        });
+        $('teamCountRed').textContent = `${counts.red} / ${TEAM_CAP} 人`;
+        $('teamCountBlue').textContent = `${counts.blue} / ${TEAM_CAP} 人`;
+        $('teamCountGreen').textContent = `${counts.green} / ${TEAM_CAP} 人`;
+
+        // 若主持人按下「重新隨機分組」，同步更新本機組別顯示
+        const me = state.allPlayersCache[state.playerId];
+        if (me && state.joinedRoom) {
+          const syncedTeam = normalizeTeamKey(me.team);
+          if (syncedTeam !== state.team) {
+            state.team = syncedTeam;
+            const tInfo = TEAMS[state.team];
+            $('waitTeamShape').innerHTML = tInfo.svg;
+            $('waitPlayerMeta').textContent = `#${state.playerNum} ${state.nickname} · ${tInfo.label}`;
+            hudTeamShape.innerHTML = tInfo.svg;
+            showToast(`🎲 組別更新：你被分到 ${tInfo.label}！`);
+          }
         }
       }
 
@@ -1983,7 +2048,7 @@
       function updateLiveRankUI() {
         if (!state.onlineMode || !state.joinedRoom) return;
         const { rank, total } = computeMyLiveRank(state.allPlayersCache);
-        $('waitRoomCount').textContent = `目前已報到 ${total} / 20 人`;
+        $('waitRoomCount').textContent = `目前已報到 ${total} / ${MAX_PLAYERS} 人`;
         const hudRank = $('hudRankPill');
         hudRank.textContent = `第${rank}名`;
         hudRank.classList.add('show');
@@ -2018,11 +2083,6 @@
       function subscribeOnlineRoom() {
         if (!state.onlineMode || state._subscribed) return;
         state._subscribed = true;
-
-        state.playersRef.on('value', (snap) => {
-          state.allPlayersCache = snap.val() || {};
-          updateLiveRankUI();
-        });
 
         state.gameRef.on('value', (snap) => {
           if (!state.joinedRoom) return;
@@ -2071,7 +2131,7 @@
 
           if (g.status === 'finished') {
             if (state.running || state.phase === 'countdown') {
-              finishGame('timeout', '時間到！大螢幕已公布 20 人最終排行榜！');
+              finishGame('timeout', '時間到！大螢幕已公布 18 人最終排行榜！');
             }
           }
         });
@@ -2115,6 +2175,66 @@
         }
         const rawName = nicknameInput.value.trim();
         state.nickname = rawName || `參賽者${state.playerNum}`;
+
+        // 使用 Firebase Transaction 原子隨機分組，確保紅/藍/綠每組嚴格上限 6 人（共 18 人）
+        let assignedTeam = null;
+        let roomFull = false;
+
+        try {
+          const txResult = await state.playersRef.transaction((current) => {
+            const players = current ? { ...current } : {};
+            const existing = players[state.playerId];
+
+            if (existing) {
+              // 已報到過：保留原分組，僅更新名字
+              assignedTeam = normalizeTeamKey(existing.team);
+              players[state.playerId] = {
+                ...existing,
+                name: state.nickname,
+                team: assignedTeam
+              };
+              return players;
+            }
+
+            const counts = { red: 0, blue: 0, green: 0 };
+            Object.values(players).forEach((p) => {
+              if (p) counts[normalizeTeamKey(p.team)]++;
+            });
+
+            const available = ['red', 'blue', 'green'].filter((k) => counts[k] < TEAM_CAP);
+            if (available.length === 0) {
+              roomFull = true;
+              return; // 中止 transaction
+            }
+
+            // 從尚有空位的組別中隨機抽籤分配
+            assignedTeam = available[Math.floor(Math.random() * available.length)];
+            players[state.playerId] = {
+              id: state.playerId,
+              playerNum: state.playerNum,
+              name: state.nickname,
+              team: assignedTeam,
+              distance: 0,
+              penalties: 0,
+              peakCps: 0,
+              finished: false,
+              finishTime: null,
+              lastPenaltyAt: 0,
+              joinedAt: Date.now()
+            };
+            return players;
+          });
+
+          if (roomFull || !txResult.committed || !assignedTeam) {
+            showToast(`⚠ 房間名額已滿（${MAX_PLAYERS} / ${MAX_PLAYERS} 人）！`);
+            return;
+          }
+        } catch (_) {
+          showToast('⚠ 連線分組失敗，請稍後再試！');
+          return;
+        }
+
+        state.team = assignedTeam;
         state.joinedRoom = true;
         state.finished = false;
         state.lastPhaseSeq = -1;
@@ -2123,22 +2243,10 @@
         $('waitTeamShape').innerHTML = teamInfo.svg;
         $('waitPlayerMeta').textContent = `#${state.playerNum} ${state.nickname} · ${teamInfo.label}`;
 
-        await state.myPlayerRef.set({
-          id: state.playerId,
-          playerNum: state.playerNum,
-          name: state.nickname,
-          team: state.team,
-          distance: 0,
-          penalties: 0,
-          peakCps: 0,
-          finished: false,
-          finishTime: null,
-          lastPenaltyAt: 0,
-          joinedAt: Date.now()
-        }).catch(() => {});
-
         subscribeOnlineRoom();
+        updateLiveRankUI();
         switchScreen(waitingScreen);
+        showToast(`🎲 分組完成！你是 ${teamInfo.label}！`);
       }
 
       function prepareArenaUIAndStartCountdown() {
@@ -2189,6 +2297,9 @@
 
         const rawName = nicknameInput.value.trim();
         state.nickname = rawName || `參賽者${state.playerNum}`;
+        // 單機模式一樣隨機分配紅 / 藍 / 綠三組
+        const pool = ['red', 'blue', 'green'];
+        state.team = pool[Math.floor(Math.random() * pool.length)];
         prepareArenaUIAndStartCountdown();
       }
 
