@@ -1,0 +1,1902 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>主持人投影大螢幕｜一二三木頭人 20人即時排行榜</title>
+  <!-- Firebase Realtime Database (Compat SDK) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <!-- QR Code 產生器 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- 共用 Firebase 設定 -->
+  <script src="./firebase-config.js"></script>
+  <style>
+    :root {
+      --bg-dark: #09090D;
+      --bg-card: #14141C;
+      --bg-elevated: #1D1D29;
+      --pink: #ED1B76;
+      --pink-bright: #FF2E88;
+      --pink-glow: rgba(237, 27, 118, 0.45);
+      --green: #00E676;
+      --green-dark: #037A76;
+      --green-glow: rgba(0, 230, 118, 0.4);
+      --amber: #FFB300;
+      --amber-glow: rgba(255, 179, 0, 0.5);
+      --red: #FF1744;
+      --red-glow: rgba(255, 23, 68, 0.55);
+      --blue: #29B6F6;
+      --gold: #FFD54F;
+      --silver: #CFD8DC;
+      --bronze: #FFAB91;
+      --text-main: #FFFFFF;
+      --text-muted: #9A9AAF;
+      --border: rgba(255, 255, 255, 0.1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--bg-dark);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      overflow: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image:
+        radial-gradient(circle at 20% 0%, rgba(237, 27, 118, 0.16), transparent 45%),
+        radial-gradient(circle at 80% 100%, rgba(41, 182, 246, 0.10), transparent 45%),
+        linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 34px 34px, 34px 34px;
+      pointer-events: none;
+      z-index: 0;
+    }
+    body.state-green::before {
+      background-image:
+        radial-gradient(circle at 25% 30%, rgba(0, 230, 118, 0.25), transparent 55%),
+        linear-gradient(rgba(0, 230, 118, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 230, 118, 0.04) 1px, transparent 1px);
+    }
+    body.state-warn::before {
+      background-image:
+        radial-gradient(circle at 25% 30%, rgba(255, 179, 0, 0.3), transparent 55%),
+        linear-gradient(rgba(255, 179, 0, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 179, 0, 0.04) 1px, transparent 1px);
+    }
+    body.state-red::before {
+      background-image:
+        radial-gradient(circle at 25% 30%, rgba(255, 23, 68, 0.4), transparent 55%),
+        linear-gradient(rgba(255, 23, 68, 0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 23, 68, 0.06) 1px, transparent 1px);
+    }
+
+    .vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+      transition: box-shadow 0.12s ease;
+    }
+    body.state-green .vignette { box-shadow: inset 0 0 50px rgba(0, 230, 118, 0.3); }
+    body.state-warn .vignette  { box-shadow: inset 0 0 65px rgba(255, 179, 0, 0.5); }
+    body.state-red .vignette   { box-shadow: inset 0 0 90px rgba(255, 23, 68, 0.72); }
+
+    .hidden-bgm {
+      position: fixed;
+      width: 1px;
+      height: 1px;
+      opacity: 0.001;
+      pointer-events: none;
+    }
+
+    .shell {
+      position: relative;
+      z-index: 2;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 16px 24px 18px;
+      gap: 14px;
+    }
+
+    /* ==================== 頂部導覽列 ==================== */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background: rgba(20, 20, 28, 0.88);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 18px;
+      flex-shrink: 0;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .squid-symbols {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-title {
+      font-size: 20px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: var(--pink-bright);
+      letter-spacing: 0.18em;
+      font-weight: 700;
+    }
+
+    .topbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+    }
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--amber);
+    }
+    .status-pill.online .status-dot { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .status-pill.demo .status-dot { background: var(--blue); box-shadow: 0 0 8px var(--blue); }
+
+    .btn {
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: var(--bg-elevated);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.15s ease;
+    }
+    .btn:hover { background: #272738; }
+    .btn:active { transform: scale(0.97); }
+    .btn-pink {
+      background: linear-gradient(135deg, var(--pink), #C2105E);
+      border-color: transparent;
+      box-shadow: 0 6px 20px var(--pink-glow);
+    }
+    .btn-pink:hover { filter: brightness(1.08); }
+    .btn-danger {
+      background: rgba(255, 23, 68, 0.16);
+      border-color: rgba(255, 23, 68, 0.5);
+      color: #FF8A80;
+    }
+
+    /* ==================== 主視圖切換 ==================== */
+    .view {
+      display: none;
+      flex: 1;
+      min-height: 0;
+      gap: 18px;
+    }
+    .view.active { display: flex; }
+
+    /* ==================== 視圖一：QR 報到等待室 ==================== */
+    .lobby-left {
+      width: 390px;
+      flex-shrink: 0;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 12px;
+      overflow-y: auto;
+    }
+    .qr-badge {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      color: var(--pink-bright);
+      background: rgba(237, 27, 118, 0.14);
+      border: 1px solid rgba(237, 27, 118, 0.45);
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+    .qr-frame {
+      background: #fff;
+      padding: 16px;
+      border-radius: 20px;
+      box-shadow: 0 0 34px rgba(237, 27, 118, 0.35);
+      border: 4px solid var(--pink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 248px;
+      min-height: 248px;
+    }
+    .qr-frame img, .qr-frame canvas { display: block; }
+
+    .room-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 12px;
+    }
+    .room-row label {
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    .room-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--green);
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      outline: none;
+      width: 90px;
+    }
+    .url-box {
+      width: 100%;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 10px;
+      text-align: left;
+    }
+    .url-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .url-input {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 8px;
+      color: #fff;
+      font-size: 12px;
+      padding: 6px 8px;
+      outline: none;
+    }
+
+    .start-big-btn {
+      width: 100%;
+      padding: 16px;
+      font-size: 20px;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      border-radius: 16px;
+      border: none;
+      background: linear-gradient(135deg, var(--pink), #B80F59);
+      color: #fff;
+      cursor: pointer;
+      box-shadow: 0 10px 28px var(--pink-glow);
+      margin-top: auto;
+    }
+    .start-big-btn:hover { filter: brightness(1.08); }
+    .start-big-btn:active { transform: scale(0.98); }
+
+    .lobby-right {
+      flex: 1;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .roster-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    .roster-count {
+      font-size: 26px;
+      font-weight: 900;
+    }
+    .roster-count span { color: var(--pink-bright); }
+    .team-chips {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .team-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .roster-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+      gap: 10px;
+      overflow-y: auto;
+      align-content: start;
+      flex: 1;
+      padding-right: 4px;
+    }
+    .player-chip {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      animation: cardPop 0.25s ease;
+    }
+    @keyframes cardPop {
+      from { transform: scale(0.88); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    .player-chip .p-num {
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--green);
+      font-variant-numeric: tabular-nums;
+    }
+    .player-chip .p-name {
+      font-size: 15px;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex: 1;
+    }
+    .kick-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 13px;
+      padding: 2px 5px;
+    }
+    .kick-btn:hover { color: var(--red); }
+
+    .empty-roster {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--text-muted);
+      font-size: 16px;
+      line-height: 1.8;
+    }
+
+    /* ==================== 視圖二：比賽即時賽道與排行榜 ==================== */
+    .race-left {
+      width: 340px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .signal-panel {
+      background: var(--bg-card);
+      border: 2px solid var(--border);
+      border-radius: 22px;
+      padding: 22px 16px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.12s ease;
+    }
+    .signal-panel.green {
+      border-color: var(--green);
+      background: linear-gradient(180deg, rgba(3, 122, 118, 0.35), var(--bg-card));
+      box-shadow: 0 0 32px rgba(0, 230, 118, 0.25);
+    }
+    .signal-panel.warn {
+      border-color: var(--amber);
+      background: linear-gradient(180deg, rgba(255, 179, 0, 0.35), #1F180B);
+      box-shadow: 0 0 38px rgba(255, 179, 0, 0.4);
+    }
+    .signal-panel.red {
+      border-color: var(--red);
+      background: linear-gradient(180deg, rgba(255, 23, 68, 0.42), #1E080F);
+      box-shadow: 0 0 42px rgba(255, 23, 68, 0.5);
+    }
+
+    .laser-line {
+      position: absolute;
+      left: 0; right: 0; height: 3px;
+      background: var(--red);
+      box-shadow: 0 0 16px 4px var(--red);
+      top: 0; opacity: 0; pointer-events: none;
+    }
+    .signal-panel.red .laser-line {
+      opacity: 1;
+      animation: laserSweep 1s ease-in-out infinite alternate;
+    }
+    @keyframes laserSweep { from { top: 8%; } to { top: 92%; } }
+
+    .doll-wrap {
+      width: 112px;
+      height: 112px;
+      margin: 0 auto 12px;
+      border-radius: 50%;
+      background: #101016;
+      border: 4px solid rgba(255,255,255,0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      perspective: 420px;
+    }
+    .signal-panel.green .doll-wrap { border-color: var(--green); box-shadow: 0 0 22px var(--green-glow); }
+    .signal-panel.warn  .doll-wrap { border-color: var(--amber); box-shadow: 0 0 28px var(--amber-glow); }
+    .signal-panel.red   .doll-wrap { border-color: var(--red);   box-shadow: 0 0 34px var(--red-glow); }
+
+    .doll-head-3d {
+      width: 84px;
+      height: 84px;
+      position: relative;
+      transform-style: preserve-3d;
+      transform: rotateY(0deg);
+      transition: transform var(--turn-ms, 450ms) cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .doll-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .doll-face-front { transform: rotateY(180deg); }
+    .doll-face svg { width: 82px; height: 82px; }
+
+    .sig-en {
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.26em;
+      text-transform: uppercase;
+    }
+    .signal-panel.green .sig-en { color: var(--green); }
+    .signal-panel.warn  .sig-en { color: var(--amber); }
+    .signal-panel.red   .sig-en { color: var(--red); }
+
+    .sig-zh {
+      font-size: 32px;
+      font-weight: 900;
+      margin-top: 4px;
+      letter-spacing: 0.08em;
+    }
+    .signal-panel.warn .sig-zh { color: var(--gold); }
+    .signal-panel.red  .sig-zh { color: #FF5252; }
+
+    .big-timer {
+      margin-top: 12px;
+      font-size: 52px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.04em;
+      line-height: 1;
+    }
+    .big-timer.urgent { color: var(--red); }
+
+    /* 即時隊伍對抗條 */
+    .team-battle-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px 16px;
+    }
+    .tb-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text-muted);
+      letter-spacing: 0.12em;
+      margin-bottom: 10px;
+    }
+    .tb-row {
+      margin-bottom: 10px;
+    }
+    .tb-row:last-child { margin-bottom: 0; }
+    .tb-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 800;
+      margin-bottom: 5px;
+    }
+    .tb-label { display: inline-flex; align-items: center; gap: 6px; }
+    .tb-bar-bg {
+      height: 10px;
+      background: #0D0D14;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .tb-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 0.2s ease;
+    }
+
+    .race-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: auto;
+    }
+
+    /* 右側 20 人即時賽道與排行榜 */
+    .race-board {
+      flex: 1;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .board-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .board-title {
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+    }
+    .board-meta {
+      font-size: 13px;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .lanes-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 14px;
+      overflow-y: auto;
+      align-content: start;
+      padding-right: 4px;
+    }
+    @media (max-width: 1120px) {
+      .lanes-grid { grid-template-columns: 1fr; }
+    }
+
+    .lane-row {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .lane-row.finished {
+      border-color: rgba(0, 230, 118, 0.55);
+      background: rgba(0, 230, 118, 0.08);
+    }
+    .lane-row.penalty-flash {
+      border-color: var(--red);
+      background: rgba(255, 23, 68, 0.22);
+    }
+
+    .rank-badge {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: rgba(255,255,255,0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+    .rank-1 { background: rgba(255, 213, 79, 0.25); color: var(--gold); border: 1px solid var(--gold); }
+    .rank-2 { background: rgba(207, 216, 220, 0.2); color: var(--silver); border: 1px solid var(--silver); }
+    .rank-3 { background: rgba(255, 171, 145, 0.2); color: var(--bronze); border: 1px solid var(--bronze); }
+
+    .lane-info {
+      width: 128px;
+      flex-shrink: 0;
+      min-width: 0;
+    }
+    .lane-top {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 14px;
+      font-weight: 800;
+    }
+    .lane-name {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .lane-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .lane-track {
+      flex: 1;
+      height: 22px;
+      background: #0D0D14;
+      border-radius: 8px;
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+    .lane-fill {
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 0%;
+      border-radius: 8px;
+      transition: width 0.14s linear;
+    }
+    .lane-finish {
+      position: absolute;
+      right: 0; top: 0; bottom: 0; width: 8px;
+      background-image: repeating-conic-gradient(#fff 0% 25%, #111 0% 50%);
+      background-size: 6px 6px;
+    }
+    .lane-score {
+      width: 78px;
+      text-align: right;
+      font-size: 13px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+    .lane-score.done { color: var(--green); }
+    .lane-score.pen { color: #FF8A80; }
+
+    /* ==================== 視圖三：頒獎台與總排行 ==================== */
+    .podium-view {
+      flex-direction: column;
+      overflow-y: auto;
+      padding-bottom: 12px;
+    }
+    .podium-top {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 16px;
+      flex-shrink: 0;
+    }
+    .podium-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 18px 20px;
+    }
+    .podium-stage {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr 1fr;
+      align-items: end;
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .pod-card {
+      background: var(--bg-elevated);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 10px;
+      text-align: center;
+    }
+    .pod-1 {
+      border-color: var(--gold);
+      background: linear-gradient(180deg, rgba(255, 213, 79, 0.2), var(--bg-elevated));
+      padding-top: 22px;
+      padding-bottom: 20px;
+      box-shadow: 0 0 30px rgba(255, 213, 79, 0.25);
+    }
+    .pod-2 { border-color: var(--silver); }
+    .pod-3 { border-color: var(--bronze); }
+    .pod-medal { font-size: 30px; }
+    .pod-name {
+      font-size: 18px;
+      font-weight: 900;
+      margin: 6px 0 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .pod-stat {
+      font-size: 13px;
+      color: var(--green);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    .pod-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .team-winner-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .tw-banner {
+      background: linear-gradient(135deg, rgba(237, 27, 118, 0.2), rgba(41, 182, 246, 0.14));
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 16px;
+      padding: 14px;
+      text-align: center;
+    }
+    .tw-crown { font-size: 12px; color: var(--gold); font-weight: 800; letter-spacing: 0.16em; }
+    .tw-name { font-size: 24px; font-weight: 900; margin-top: 4px; }
+    .tw-sub { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+
+    .full-table-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 16px 20px;
+      flex: 1;
+      min-height: 220px;
+      display: flex;
+      flex-direction: column;
+    }
+    .table-wrap {
+      overflow-y: auto;
+      flex: 1;
+      margin-top: 10px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th {
+      text-align: left;
+      font-size: 12px;
+      color: var(--text-muted);
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      background: var(--bg-card);
+    }
+    td {
+      padding: 9px 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 倒數遮罩 */
+    .countdown-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(8, 8, 12, 0.85);
+      backdrop-filter: blur(6px);
+    }
+    .countdown-overlay.active { display: flex; }
+    .cd-num {
+      font-size: 150px;
+      font-weight: 900;
+      color: var(--pink-bright);
+      text-shadow: 0 0 50px var(--pink-glow);
+    }
+    .cd-tip { font-size: 24px; font-weight: 800; letter-spacing: 0.16em; margin-top: 10px; }
+
+    /* 提示浮條 */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--pink);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 800;
+      padding: 10px 22px;
+      border-radius: 999px;
+      box-shadow: 0 8px 24px var(--pink-glow);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 60;
+    }
+    .toast.show { opacity: 1; }
+
+    .shape-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+    .shape-icon svg { width: 15px; height: 15px; display: block; }
+  </style>
+</head>
+<body>
+  <div class="vignette"></div>
+  <!-- 主持人音響配樂（同資料夾 bgm.mp4，綠燈播、黃燈加速、紅燈卡停） -->
+  <video id="hostBgm" class="hidden-bgm" src="./bgm.mp4" playsinline loop preload="auto"></video>
+
+  <div class="countdown-overlay" id="countdownOverlay">
+    <div class="cd-num" id="cdNum">3</div>
+    <div class="cd-tip" id="cdTip">全場 20 位參賽者準備！</div>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <div class="shell">
+    <!-- 頂部列 -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="squid-symbols" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="#FF2E88" stroke-width="3"/></svg>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><polygon points="12,3.5 21,19.5 3,19.5" stroke="#FF2E88" stroke-width="3" stroke-linejoin="round"/></svg>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" stroke="#FF2E88" stroke-width="3" stroke-linejoin="round"/></svg>
+        </div>
+        <div>
+          <div class="brand-title">一二三木頭人・尾牙即時戰況大螢幕</div>
+          <div class="brand-sub">ONLINE RED LIGHT, GREEN LIGHT · 60M / 60S · 退回起點制</div>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <div class="status-pill" id="connStatus">
+          <span class="status-dot"></span>
+          <span id="connText">檢查連線中…</span>
+        </div>
+        <button type="button" class="btn" id="demoBtn">🧪 模擬 20 人試跑</button>
+        <button type="button" class="btn" id="soundToggleBtn">🔊 大螢幕配樂：開</button>
+        <button type="button" class="btn btn-danger" id="clearRoomBtn">🗑️ 清空名單</button>
+      </div>
+    </header>
+
+    <!-- ==================== 視圖一：QR Code 報到室 ==================== -->
+    <section id="lobbyView" class="view active">
+      <aside class="lobby-left">
+        <span class="qr-badge">📱 全員掃碼進場</span>
+        <div class="qr-frame" id="qrContainer"></div>
+
+        <div class="room-row">
+          <label for="roomInput">房間代碼</label>
+          <input id="roomInput" class="room-input" value="VIP2026" maxlength="12" />
+          <button type="button" class="btn" id="applyRoomBtn" style="padding:5px 10px;font-size:12px;">切換</button>
+        </div>
+
+        <div class="url-box">
+          <div class="url-label">
+            <span>玩家掃碼網址（上傳 Netlify / GitHub 後自動對應）</span>
+            <button type="button" id="copyUrlBtn" style="background:none;border:none;color:#FF2E88;cursor:pointer;font-weight:800;font-size:11px;">複製網址</button>
+          </div>
+          <input id="playerUrlInput" class="url-input" />
+        </div>
+
+        <button type="button" class="start-big-btn" id="startAllBtn">▶ 全場同步開始遊戲</button>
+      </aside>
+
+      <div class="lobby-right">
+        <div class="roster-header">
+          <div class="roster-count">已報到參賽者：<span id="joinedCount">0</span> / 20 人</div>
+          <div class="team-chips" id="lobbyTeamCounts"></div>
+        </div>
+
+        <div class="roster-grid" id="rosterGrid">
+          <div class="empty-roster">
+            請 20 位同事用手機掃描左側 QR Code<br/>
+            輸入「參賽名字」並選擇組別（○ 紅隊 / △ 藍隊 / □ 個人賽）<br/>
+            報到成功後會即時出現在此畫面！
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 視圖二：即時賽道與排行榜 ==================== -->
+    <section id="raceView" class="view">
+      <aside class="race-left">
+        <div class="signal-panel green" id="signalPanel">
+          <div class="laser-line"></div>
+          <div class="doll-wrap">
+            <div class="doll-head-3d" id="hostDoll3d">
+              <div class="doll-face">
+                <svg viewBox="0 0 64 64" fill="none">
+                  <circle cx="32" cy="32" r="26" fill="#1C1C26" stroke="#00E676" stroke-width="2.5"/>
+                  <polygon points="32,17 47,43 17,43" stroke="#00E676" stroke-width="3" stroke-linejoin="round" fill="none"/>
+                </svg>
+              </div>
+              <div class="doll-face doll-face-front">
+                <svg viewBox="0 0 64 64" fill="none">
+                  <circle cx="32" cy="32" r="26" fill="#231219" stroke="#FF1744" stroke-width="2.5"/>
+                  <circle cx="22" cy="28" r="5.5" fill="#FF1744"/>
+                  <circle cx="42" cy="28" r="5.5" fill="#FF1744"/>
+                  <circle cx="22" cy="28" r="2.2" fill="#FFF"/>
+                  <circle cx="42" cy="28" r="2.2" fill="#FFF"/>
+                  <path d="M22 44 Q32 39 42 44" stroke="#FF5252" stroke-width="2.8" stroke-linecap="round"/>
+                </svg>
+              </div>
+            </div>
+          </div>
+          <div class="sig-en" id="sigEn">GREEN LIGHT</div>
+          <div class="sig-zh" id="sigZh">狂按衝刺！</div>
+          <div class="big-timer" id="hostTimer">60.0s</div>
+        </div>
+
+        <div class="team-battle-card">
+          <div class="tb-title">⚔️ 即時組別戰況（平均衝刺距離）</div>
+          <div class="tb-row">
+            <div class="tb-meta">
+              <span class="tb-label" style="color:#FF2E88;">○ 紅隊 RED</span>
+              <span id="tbRedStat">0.0m（0 人完賽）</span>
+            </div>
+            <div class="tb-bar-bg"><div class="tb-bar-fill" id="tbRedBar" style="background:#FF2E88;"></div></div>
+          </div>
+          <div class="tb-row">
+            <div class="tb-meta">
+              <span class="tb-label" style="color:#29B6F6;">△ 藍隊 BLUE</span>
+              <span id="tbBlueStat">0.0m（0 人完賽）</span>
+            </div>
+            <div class="tb-bar-bg"><div class="tb-bar-fill" id="tbBlueBar" style="background:#29B6F6;"></div></div>
+          </div>
+          <div class="tb-row">
+            <div class="tb-meta">
+              <span class="tb-label" style="color:#00E676;">□ 個人賽</span>
+              <span id="tbSoloStat">0.0m（0 人完賽）</span>
+            </div>
+            <div class="tb-bar-bg"><div class="tb-bar-fill" id="tbSoloBar" style="background:#00E676;"></div></div>
+          </div>
+        </div>
+
+        <div class="race-actions">
+          <button type="button" class="btn btn-pink" id="finishEarlyBtn">🏁 立即結算排行</button>
+          <button type="button" class="btn" id="abortRaceBtn">↩ 返回報到室</button>
+        </div>
+      </aside>
+
+      <div class="race-board">
+        <div class="board-head">
+          <div class="board-title">🏁 20 人即時衝刺排行榜（目標 60m）</div>
+          <div class="board-meta" id="raceMetaText">已完賽 0 / 0 人</div>
+        </div>
+        <div class="lanes-grid" id="lanesGrid"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 視圖三：頒獎台與完整 1~20 名排行 ==================== -->
+    <section id="podiumView" class="view podium-view">
+      <div class="podium-top">
+        <div class="podium-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div class="board-title">🏆 本局前三名頒獎台</div>
+            <div class="board-meta" id="podiumSummary">共 0 位參賽者</div>
+          </div>
+          <div class="podium-stage" id="podiumStage"></div>
+        </div>
+
+        <div class="team-winner-box">
+          <div class="board-title">⚔️ 組別團體戰結算</div>
+          <div class="tw-banner" id="teamWinnerBanner">
+            <div class="tw-crown">TEAM CHAMPION</div>
+            <div class="tw-name" id="twName">計算中…</div>
+            <div class="tw-sub" id="twSub"></div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <button type="button" class="btn btn-pink" id="rematchBtn">🔁 再來一局（免重掃）</button>
+            <button type="button" class="btn" id="copyRankingBtn">📋 複製完整名次</button>
+          </div>
+          <button type="button" class="btn" id="backToLobbyBtn">📱 返回 QR Code 報到室</button>
+        </div>
+      </div>
+
+      <div class="full-table-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div class="board-title">📊 完整名次排行榜（1～20 名）</div>
+          <div class="board-meta">排序規則：先完賽（時間短勝）→ 距離遠 → 歸零次數少</div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>名次</th>
+                <th>編號</th>
+                <th>參賽名字</th>
+                <th>組別</th>
+                <th>距離 / 狀態</th>
+                <th>時間</th>
+                <th>紅燈歸零</th>
+                <th>最高手速</th>
+              </tr>
+            </thead>
+            <tbody id="rankingTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      const TOTAL_TIME = 60.0;
+      const GOAL_DIST = 60;
+
+      const TEAMS = {
+        red: {
+          label: '紅隊 RED',
+          short: '○ 紅隊',
+          color: '#FF2E88',
+          svg: '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="#FF2E88" stroke-width="3"/></svg>'
+        },
+        blue: {
+          label: '藍隊 BLUE',
+          short: '△ 藍隊',
+          color: '#29B6F6',
+          svg: '<svg viewBox="0 0 24 24" fill="none"><polygon points="12,3.5 21,19.5 3,19.5" stroke="#29B6F6" stroke-width="3" stroke-linejoin="round"/></svg>'
+        },
+        solo: {
+          label: '個人賽',
+          short: '□ 個人賽',
+          color: '#00E676',
+          svg: '<svg viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" stroke="#00E676" stroke-width="3" stroke-linejoin="round"/></svg>'
+        }
+      };
+
+      const $ = (id) => document.getElementById(id);
+      const hostBgm = $('hostBgm');
+
+      const state = {
+        roomId: window.SQUID_DEFAULT_ROOM || 'VIP2026',
+        db: null,
+        roomRef: null,
+        playersRef: null,
+        gameRef: null,
+        demoMode: false,
+        soundOn: true,
+
+        players: {}, // { id: { id, playerNum, name, team, distance, penalties, peakCps, finished, finishTime, lastPenaltyAt } }
+        lastPenaltySeen: {},
+        status: 'lobby', // 'lobby' | 'countdown' | 'playing' | 'finished'
+        phase: 'green',
+        phaseSeq: 0,
+        timeLeft: TOTAL_TIME,
+        turnCount: 0,
+        lastWasFakeout: false,
+        consecutiveShortGreens: 0,
+
+        phaseTimerId: null,
+        countdownTimerId: null,
+        tickIntervalId: null,
+        demoIntervalId: null
+      };
+
+      // ==================== 音效引擎（大螢幕音響用） ====================
+      let audioCtx = null;
+      function ensureAudio() {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      }
+      function playTone(freq, dur, type = 'sine', vol = 0.2, slideTo = null) {
+        if (!state.soundOn || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.02);
+      }
+      function playTurnSound(ms) {
+        const d = Math.max(0.22, ms / 1000);
+        playTone(210, d, 'sawtooth', 0.14, 520);
+      }
+      function playRedAlarm() {
+        playTone(980, 0.18, 'sawtooth', 0.25, 240);
+        setTimeout(() => playTone(180, 0.26, 'square', 0.2, 135), 90);
+      }
+      function playFakeoutSound() {
+        playTone(540, 0.08, 'triangle', 0.16, 420);
+        setTimeout(() => playTone(700, 0.12, 'sine', 0.18, 900), 80);
+      }
+      function playHostBgm(rate = 1.0) {
+        if (!state.soundOn) return;
+        try {
+          hostBgm.playbackRate = rate;
+          hostBgm.muted = false;
+          const p = hostBgm.play();
+          if (p && p.catch) p.catch(() => {});
+        } catch (_) {}
+      }
+      function pauseHostBgm(reset = false) {
+        try {
+          hostBgm.pause();
+          hostBgm.playbackRate = 1.0;
+          if (reset) hostBgm.currentTime = 0;
+        } catch (_) {}
+      }
+
+      function showToast(msg) {
+        const el = $('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.remove('show'), 2200);
+      }
+
+      // ==================== QR Code 與玩家網址 ====================
+      function buildDefaultPlayerUrl(room) {
+        const base = window.location.href.split('?')[0].replace(/host\.html$/i, 'player.html');
+        const finalBase = base.endsWith('player.html') ? base : base.replace(/\/?$/, '/player.html');
+        return `${finalBase}?room=${encodeURIComponent(room)}`;
+      }
+
+      function renderQr(url) {
+        const box = $('qrContainer');
+        box.innerHTML = '';
+        if (typeof QRCode !== 'undefined') {
+          new QRCode(box, {
+            text: url,
+            width: 224,
+            height: 224,
+            colorDark: '#0A0A0D',
+            colorLight: '#FFFFFF',
+            correctLevel: QRCode.CorrectLevel.M
+          });
+        } else {
+          const img = document.createElement('img');
+          img.src = `https://api.qrserver.com/v1/create-qr-code/?size=224x224&data=${encodeURIComponent(url)}`;
+          img.alt = 'QR Code';
+          box.appendChild(img);
+        }
+      }
+
+      function refreshUrlAndQr() {
+        const url = buildDefaultPlayerUrl(state.roomId);
+        $('playerUrlInput').value = url;
+        renderQr(url);
+      }
+
+      // ==================== Firebase 連線 ====================
+      function initFirebase() {
+        if (!window.isSquidFirebaseConfigured || !window.isSquidFirebaseConfigured()) {
+          $('connStatus').className = 'status-pill';
+          $('connText').textContent = '尚未填入 Firebase 設定（可點右側模擬 20 人）';
+          return false;
+        }
+        try {
+          if (!firebase.apps.length) {
+            firebase.initializeApp(window.SQUID_FIREBASE_CONFIG);
+          }
+          state.db = firebase.database();
+          connectRoom(state.roomId);
+          $('connStatus').className = 'status-pill online';
+          $('connText').textContent = `雲端已連線 · 房間 ${state.roomId}`;
+          return true;
+        } catch (err) {
+          $('connStatus').className = 'status-pill';
+          $('connText').textContent = 'Firebase 連線失敗，請檢查 firebase-config.js';
+          return false;
+        }
+      }
+
+      function connectRoom(roomId) {
+        if (state.playersRef) state.playersRef.off();
+        state.roomId = roomId;
+        $('roomInput').value = roomId;
+        refreshUrlAndQr();
+
+        if (!state.db) return;
+        state.demoMode = false;
+        state.roomRef = state.db.ref(`rooms/${roomId}`);
+        state.playersRef = state.roomRef.child('players');
+        state.gameRef = state.roomRef.child('game');
+
+        // 確保房間初始化為 lobby（若尚無資料）
+        state.gameRef.once('value', (snap) => {
+          if (!snap.exists()) {
+            state.gameRef.set({
+              status: 'lobby',
+              phase: 'green',
+              phaseSeq: 0,
+              timeLeft: TOTAL_TIME,
+              goal: GOAL_DIST,
+              updatedAt: Date.now()
+            });
+          }
+        });
+
+        state.playersRef.on('value', (snap) => {
+          state.players = snap.val() || {};
+          renderAllPlayerViews();
+        });
+
+        $('connStatus').className = 'status-pill online';
+        $('connText').textContent = `雲端已連線 · 房間 ${roomId}`;
+      }
+
+      function broadcastGame(patch) {
+        if (state.demoMode || !state.gameRef) return;
+        state.gameRef.update({ ...patch, updatedAt: Date.now() });
+      }
+
+      // ==================== 排序與統計邏輯 ====================
+      function getSortedPlayers() {
+        const list = Object.values(state.players || {});
+        return list.sort((a, b) => {
+          // 1. 已完賽排最前，完賽時間越短名次越高
+          if (a.finished && !b.finished) return -1;
+          if (!a.finished && b.finished) return 1;
+          if (a.finished && b.finished) {
+            return (Number(a.finishTime) || 999) - (Number(b.finishTime) || 999);
+          }
+          // 2. 未完賽：距離越遠越高
+          const distDiff = (b.distance || 0) - (a.distance || 0);
+          if (distDiff !== 0) return distDiff;
+          // 3. 距離相同：紅燈歸零次數越少越高
+          const penDiff = (a.penalties || 0) - (b.penalties || 0);
+          if (penDiff !== 0) return penDiff;
+          // 4. 再比最高手速
+          return (b.peakCps || 0) - (a.peakCps || 0);
+        });
+      }
+
+      function computeTeamStats(list) {
+        const stats = {
+          red:  { count: 0, sumDist: 0, finished: 0, avgDist: 0 },
+          blue: { count: 0, sumDist: 0, finished: 0, avgDist: 0 },
+          solo: { count: 0, sumDist: 0, finished: 0, avgDist: 0 }
+        };
+        list.forEach((p) => {
+          const k = TEAMS[p.team] ? p.team : 'solo';
+          stats[k].count++;
+          stats[k].sumDist += (p.distance || 0);
+          if (p.finished) stats[k].finished++;
+        });
+        Object.values(stats).forEach((s) => {
+          s.avgDist = s.count > 0 ? s.sumDist / s.count : 0;
+        });
+        return stats;
+      }
+
+      function escapeHtml(str) {
+        return String(str || '').replace(/[&<>"']/g, (c) => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[c]));
+      }
+
+      // ==================== 畫面渲染 ====================
+      function switchView(id) {
+        ['lobbyView', 'raceView', 'podiumView'].forEach((v) => $(v).classList.remove('active'));
+        $(id).classList.add('active');
+        if (id !== 'raceView') {
+          document.body.classList.remove('state-green', 'state-warn', 'state-red');
+        }
+      }
+
+      function renderAllPlayerViews() {
+        const sorted = getSortedPlayers();
+        const tStats = computeTeamStats(sorted);
+
+        // 1. 報到室渲染
+        $('joinedCount').textContent = String(sorted.length);
+        $('lobbyTeamCounts').innerHTML = `
+          <span class="team-chip" style="color:#FF2E88;"><span class="shape-icon">${TEAMS.red.svg}</span> 紅隊 ${tStats.red.count} 人</span>
+          <span class="team-chip" style="color:#29B6F6;"><span class="shape-icon">${TEAMS.blue.svg}</span> 藍隊 ${tStats.blue.count} 人</span>
+          <span class="team-chip" style="color:#00E676;"><span class="shape-icon">${TEAMS.solo.svg}</span> 個人賽 ${tStats.solo.count} 人</span>
+        `;
+
+        const grid = $('rosterGrid');
+        if (sorted.length === 0) {
+          grid.innerHTML = `
+            <div class="empty-roster">
+              請 20 位同事用手機掃描左側 QR Code<br/>
+              輸入「參賽名字」並選擇組別（○ 紅隊 / △ 藍隊 / □ 個人賽）<br/>
+              報到成功後會即時出現在此畫面！
+            </div>`;
+        } else {
+          grid.innerHTML = sorted.map((p) => {
+            const t = TEAMS[p.team] || TEAMS.solo;
+            return `
+              <div class="player-chip">
+                <span class="shape-icon">${t.svg}</span>
+                <span class="p-num">#${escapeHtml(p.playerNum || '000')}</span>
+                <span class="p-name">${escapeHtml(p.name || '參賽者')}</span>
+                <button type="button" class="kick-btn" data-kick="${escapeHtml(p.id)}" title="移除">✕</button>
+              </div>`;
+          }).join('');
+        }
+
+        // 2. 即時賽道與隊伍戰況渲染
+        const finishedCount = sorted.filter((p) => p.finished).length;
+        $('raceMetaText').textContent = `已完賽 ${finishedCount} / ${sorted.length} 人`;
+
+        $('tbRedStat').textContent = `${tStats.red.avgDist.toFixed(1)}m（${tStats.red.finished}/${tStats.red.count} 完賽）`;
+        $('tbRedBar').style.width = `${Math.min(100, (tStats.red.avgDist / GOAL_DIST) * 100)}%`;
+        $('tbBlueStat').textContent = `${tStats.blue.avgDist.toFixed(1)}m（${tStats.blue.finished}/${tStats.blue.count} 完賽）`;
+        $('tbBlueBar').style.width = `${Math.min(100, (tStats.blue.avgDist / GOAL_DIST) * 100)}%`;
+        $('tbSoloStat').textContent = `${tStats.solo.avgDist.toFixed(1)}m（${tStats.solo.finished}/${tStats.solo.count} 完賽）`;
+        $('tbSoloBar').style.width = `${Math.min(100, (tStats.solo.avgDist / GOAL_DIST) * 100)}%`;
+
+        const now = Date.now();
+        $('lanesGrid').innerHTML = sorted.map((p, idx) => {
+          const rank = idx + 1;
+          const t = TEAMS[p.team] || TEAMS.solo;
+          const pct = Math.min(100, ((p.distance || 0) / GOAL_DIST) * 100);
+          const recentPenalty = p.lastPenaltyAt && (now - p.lastPenaltyAt < 1400);
+          const rankClass = rank <= 3 ? `rank-${rank}` : '';
+          let scoreHtml = `${p.distance || 0}m`;
+          let scoreCls = '';
+          if (p.finished) {
+            scoreHtml = `🏆 ${Number(p.finishTime || 0).toFixed(2)}s`;
+            scoreCls = 'done';
+          } else if (recentPenalty) {
+            scoreHtml = `💀 歸零!`;
+            scoreCls = 'pen';
+          }
+
+          return `
+            <div class="lane-row ${p.finished ? 'finished' : ''} ${recentPenalty ? 'penalty-flash' : ''}">
+              <div class="rank-badge ${rankClass}">${rank}</div>
+              <div class="lane-info">
+                <div class="lane-top">
+                  <span class="shape-icon">${t.svg}</span>
+                  <span class="lane-name">${escapeHtml(p.name)}</span>
+                </div>
+                <div class="lane-sub">#${escapeHtml(p.playerNum)} · 歸零 ${p.penalties || 0} 次</div>
+              </div>
+              <div class="lane-track">
+                <div class="lane-fill" style="width:${pct}%;background:${t.color};"></div>
+                <div class="lane-finish"></div>
+              </div>
+              <div class="lane-score ${scoreCls}">${scoreHtml}</div>
+            </div>`;
+        }).join('');
+
+        // 3. 若已在頒獎畫面同步更新
+        if (state.status === 'finished') {
+          renderPodium(sorted, tStats);
+        }
+
+        // 若所有人都完賽，自動提前結算！
+        if (state.status === 'playing' && sorted.length > 0 && finishedCount === sorted.length) {
+          finishRace();
+        }
+      }
+
+      function renderPodium(sorted, tStats) {
+        $('podiumSummary').textContent = `共 ${sorted.length} 位參賽者 · ${sorted.filter((p) => p.finished).length} 人成功抵達 60m`;
+        const top3 = [sorted[1], sorted[0], sorted[2]]; // 左2 中1 右3
+        const meta = [
+          { cls: 'pod-2', medal: '🥈 第 2 名' },
+          { cls: 'pod-1', medal: '🥇 總冠軍' },
+          { cls: 'pod-3', medal: '🥉 第 3 名' }
+        ];
+        $('podiumStage').innerHTML = top3.map((p, i) => {
+          if (!p) {
+            return `<div class="pod-card ${meta[i].cls}"><div class="pod-medal">${meta[i].medal}</div><div class="pod-sub">從缺</div></div>`;
+          }
+          const t = TEAMS[p.team] || TEAMS.solo;
+          return `
+            <div class="pod-card ${meta[i].cls}">
+              <div class="pod-medal">${meta[i].medal}</div>
+              <div class="pod-name"><span class="shape-icon">${t.svg}</span> ${escapeHtml(p.name)}</div>
+              <div class="pod-stat">${p.finished ? `通關 ${Number(p.finishTime).toFixed(2)}s` : `${p.distance || 0}m / 60m`}</div>
+              <div class="pod-sub">#${escapeHtml(p.playerNum)} · ${t.short} · 歸零 ${p.penalties || 0} 次</div>
+            </div>`;
+        }).join('');
+
+        // 紅隊 vs 藍隊 團體勝負判定
+        if (tStats.red.count === 0 && tStats.blue.count === 0) {
+          $('twName').textContent = '個人賽制場次';
+          $('twSub').textContent = `共 ${tStats.solo.count} 人參戰，平均衝刺 ${tStats.solo.avgDist.toFixed(1)}m`;
+        } else if (Math.abs(tStats.red.avgDist - tStats.blue.avgDist) < 0.05 && tStats.red.finished === tStats.blue.finished) {
+          $('twName').textContent = '🤝 紅藍兩隊平手！';
+          $('twSub').textContent = `○ 紅隊 ${tStats.red.avgDist.toFixed(1)}m vs △ 藍隊 ${tStats.blue.avgDist.toFixed(1)}m`;
+        } else {
+          const redWins = tStats.red.avgDist > tStats.blue.avgDist ||
+            (Math.abs(tStats.red.avgDist - tStats.blue.avgDist) < 0.05 && tStats.red.finished > tStats.blue.finished);
+          $('twName').innerHTML = redWins
+            ? '<span style="color:#FF2E88;">○ 紅隊 RED 獲勝！</span>'
+            : '<span style="color:#29B6F6;">△ 藍隊 BLUE 獲勝！</span>';
+          $('twSub').textContent =
+            `○ 紅隊均距 ${tStats.red.avgDist.toFixed(1)}m（${tStats.red.finished}完賽） vs △ 藍隊均距 ${tStats.blue.avgDist.toFixed(1)}m（${tStats.blue.finished}完賽）`;
+        }
+
+        $('rankingTbody').innerHTML = sorted.map((p, idx) => {
+          const t = TEAMS[p.team] || TEAMS.solo;
+          return `
+            <tr>
+              <td style="font-weight:900;color:${idx < 3 ? '#FFD54F' : '#fff'};">第 ${idx + 1} 名</td>
+              <td style="color:#00E676;font-weight:800;">#${escapeHtml(p.playerNum)}</td>
+              <td style="font-weight:800;">${escapeHtml(p.name)}</td>
+              <td><span style="display:inline-flex;align-items:center;gap:6px;color:${t.color};font-weight:800;"><span class="shape-icon">${t.svg}</span>${t.label}</span></td>
+              <td style="font-weight:800;color:${p.finished ? '#00E676' : '#fff'};">${p.finished ? '🏆 60m 通關' : `${p.distance || 0} / 60m`}</td>
+              <td>${p.finished ? `${Number(p.finishTime).toFixed(2)}s` : '60.00s'}</td>
+              <td style="color:${(p.penalties || 0) > 0 ? '#FF8A80' : '#9A9AAF'};">${p.penalties || 0} 次</td>
+              <td>${Number(p.peakCps || 0).toFixed(1)} /s</td>
+            </tr>`;
+        }).join('');
+      }
+
+      // ==================== 主持人控燈與同步遊戲流程 ====================
+      function stopRaceTimers() {
+        clearTimeout(state.phaseTimerId);
+        clearTimeout(state.countdownTimerId);
+        clearInterval(state.tickIntervalId);
+        clearInterval(state.demoIntervalId);
+        pauseHostBgm(true);
+        $('countdownOverlay').classList.remove('active');
+      }
+
+      function setHostLightUI(light, opts = {}) {
+        const panel = $('signalPanel');
+        const doll = $('hostDoll3d');
+        const isGreen = light === 'green';
+        const isWarn = light === 'warn';
+        const isRed = light === 'red';
+
+        document.body.classList.toggle('state-green', isGreen);
+        document.body.classList.toggle('state-warn', isWarn);
+        document.body.classList.toggle('state-red', isRed);
+
+        panel.classList.toggle('green', isGreen);
+        panel.classList.toggle('warn', isWarn);
+        panel.classList.toggle('red', isRed);
+
+        if (isGreen) {
+          doll.style.setProperty('--turn-ms', `${opts.turnMs || 220}ms`);
+          doll.style.transform = 'rotateY(0deg)';
+          $('sigEn').textContent = opts.fromFakeout ? 'FAKE OUT! 假動作！' : 'GREEN LIGHT';
+          $('sigZh').textContent = opts.fromFakeout ? '😈 嚇到了嗎？快衝！' : '狂按衝刺！';
+        } else if (isWarn) {
+          doll.style.setProperty('--turn-ms', `${opts.turnMs || 500}ms`);
+          doll.style.transform = `rotateY(${opts.isFakeout ? 82 : 118}deg)`;
+          $('sigEn').textContent = opts.isFast ? 'TURNING FAST!' : 'TURNING…';
+          $('sigZh').textContent = '⚠️ 正在轉頭！';
+        } else {
+          doll.style.setProperty('--turn-ms', '95ms');
+          doll.style.transform = 'rotateY(180deg)';
+          $('sigEn').textContent = 'RED LIGHT';
+          $('sigZh').textContent = '立刻停手！';
+        }
+      }
+
+      function resetAllPlayersProgress() {
+        const updates = {};
+        Object.keys(state.players).forEach((id) => {
+          state.players[id] = {
+            ...state.players[id],
+            distance: 0,
+            penalties: 0,
+            peakCps: 0,
+            finished: false,
+            finishTime: null,
+            lastPenaltyAt: 0
+          };
+          updates[`${id}/distance`] = 0;
+          updates[`${id}/penalties`] = 0;
+          updates[`${id}/peakCps`] = 0;
+          updates[`${id}/finished`] = false;
+          updates[`${id}/finishTime`] = null;
+          updates[`${id}/lastPenaltyAt`] = 0;
+        });
+        if (!state.demoMode && state.playersRef && Object.keys(updates).length) {
+          state.playersRef.update(updates);
+        }
+      }
+
+      function startSynchronizedRace() {
+        const count = Object.keys(state.players).length;
+        if (count === 0) {
+          showToast('目前還沒有參賽者報到喔！可以先點右上角「模擬 20 人試跑」預覽');
+          return;
+        }
+        ensureAudio();
+        stopRaceTimers();
+        resetAllPlayersProgress();
+
+        state.status = 'countdown';
+        state.timeLeft = TOTAL_TIME;
+        state.turnCount = 0;
+        state.lastWasFakeout = false;
+        state.consecutiveShortGreens = 0;
+        state.phaseSeq++;
+
+        switchView('raceView');
+        setHostLightUI('green');
+        $('hostTimer').textContent = `${TOTAL_TIME.toFixed(1)}s`;
+        $('hostTimer').classList.remove('urgent');
+        renderAllPlayerViews();
+
+        broadcastGame({
+          status: 'countdown',
+          phase: 'green',
+          phaseSeq: state.phaseSeq,
+          timeLeft: TOTAL_TIME,
+          goal: GOAL_DIST
+        });
+
+        // 3 - 2 - 1 同步倒數
+        const overlay = $('countdownOverlay');
+        overlay.classList.add('active');
+        let c = 3;
+        const step = () => {
+          if (state.status !== 'countdown') return;
+          if (c > 0) {
+            $('cdNum').textContent = String(c);
+            $('cdTip').textContent = c === 1 ? '準備好手指，馬上開跑！' : '全場參賽者準備！';
+            playTone(520, 0.14, 'square', 0.18);
+            c--;
+            state.countdownTimerId = setTimeout(step, 800);
+          } else {
+            $('cdNum').textContent = 'GO!';
+            $('cdTip').textContent = '衝刺！';
+            playTone(880, 0.28, 'triangle', 0.28, 1320);
+            state.countdownTimerId = setTimeout(() => {
+              overlay.classList.remove('active');
+              beginRaceLoop();
+            }, 350);
+          }
+        };
+        step();
+      }
+
+      function beginRaceLoop() {
+        state.status = 'playing';
+        const startedAt = Date.now();
+        enterHostGreen(true, false);
+
+        state.tickIntervalId = setInterval(() => {
+          if (state.status !== 'playing') return;
+          const elapsed = (Date.now() - startedAt) / 1000;
+          state.timeLeft = Math.max(0, TOTAL_TIME - elapsed);
+          $('hostTimer').textContent = `${state.timeLeft.toFixed(1)}s`;
+          $('hostTimer').classList.toggle('urgent', state.timeLeft <= 10);
+          if (state.timeLeft <= 0) {
+            finishRace();
+          }
+        }, 100);
+
+        if (state.demoMode) startDemoSimulation(startedAt);
+      }
+
+      function enterHostGreen(isFirst, fromFakeout) {
+        if (state.status !== 'playing') return;
+        state.phase = 'green';
+        state.phaseSeq++;
+        setHostLightUI('green', { fromFakeout, turnMs: fromFakeout ? 180 : 240 });
+
+        if (fromFakeout) {
+          playFakeoutSound();
+          playHostBgm(1.0);
+        } else {
+          playTone(523.25, 0.09, 'triangle', 0.2);
+          setTimeout(() => playTone(783.99, 0.14, 'triangle', 0.22), 75);
+          playHostBgm(1.0);
+        }
+
+        broadcastGame({
+          status: 'playing',
+          phase: 'green',
+          phaseSeq: state.phaseSeq,
+          fromFakeout,
+          isFast: false,
+          isFakeout: false,
+          warnMs: 0
+        });
+
+        // 與手機版完全一致的加長手速節奏
+        let durationMs;
+        if (isFirst) {
+          durationMs = 2800 + Math.random() * 1200;
+        } else if (fromFakeout) {
+          durationMs = 1600 + Math.random() * 1300;
+        } else {
+          const roll = Math.random();
+          if (roll < 0.22 && state.consecutiveShortGreens < 2) {
+            durationMs = 1200 + Math.random() * 500;
+            state.consecutiveShortGreens++;
+          } else if (roll < 0.65) {
+            durationMs = 2200 + Math.random() * 1400;
+            state.consecutiveShortGreens = 0;
+          } else {
+            durationMs = 3800 + Math.random() * 1700;
+            state.consecutiveShortGreens = 0;
+          }
+        }
+        state.phaseTimerId = setTimeout(enterHostWarning, durationMs);
+      }
+
+      function enterHostWarning() {
+        if (state.status !== 'playing') return;
+        state.phase = 'warning';
+        state.phaseSeq++;
+        state.turnCount++;
+
+        const isFakeout = state.turnCount > 1 && !state.lastWasFakeout && Math.random() < 0.18;
+        const isFast = !isFakeout && Math.random() < 0.28;
+        const warnMs = isFakeout
+          ? (350 + Math.random() * 110)
+          : (isFast ? (320 + Math.random() * 80) : (500 + Math.random() * 160));
+
+        setHostLightUI('warn', { isFakeout, isFast, turnMs: warnMs });
+        playHostBgm(isFast ? 1.32 : 1.22);
+        playTurnSound(warnMs);
+
+        broadcastGame({
+          status: 'playing',
+          phase: 'warning',
+          phaseSeq: state.phaseSeq,
+          isFakeout,
+          isFast,
+          warnMs: Math.round(warnMs),
+          fromFakeout: false
+        });
+
+        if (isFakeout) {
+          state.lastWasFakeout = true;
+          state.phaseTimerId = setTimeout(() => enterHostGreen(false, true), warnMs);
+        } else {
+          state.lastWasFakeout = false;
+          state.phaseTimerId = setTimeout(enterHostRed, warnMs);
+        }
+      }
+
+      function enterHostRed() {
+        if (state.status !== 'playing') return;
+        state.phase = 'red';
+        state.phaseSeq++;
+        setHostLightUI('red');
+        pauseHostBgm(false);
+        playRedAlarm();
+
+        broadcastGame({
+          status: 'playing',
+          phase: 'red',
+          phaseSeq: state.phaseSeq,
+          isFakeout: false,
+          isFast: false,
+          warnMs: 0,
+          fromFakeout: false
+        });
+
+        const redMs = 1700 + Math.random() * 1300;
+        state.phaseTimerId = setTimeout(() => enterHostGreen(false, false), redMs);
+      }
+
+      function finishRace() {
+        state.status = 'finished';
+        state.phaseSeq++;
+        stopRaceTimers();
+        broadcastGame({
+          status: 'finished',
+          phase: 'red',
+          phaseSeq: state.phaseSeq,
+          timeLeft: state.timeLeft
+        });
+
+        // 勝利音效
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+          setTimeout(() => playTone(f, i === 3 ? 0.4 : 0.12, 'triangle', 0.24), i * 115);
+        });
+
+        switchView('podiumView');
+        const sorted = getSortedPlayers();
+        renderPodium(sorted, computeTeamStats(sorted));
+      }
+
+      // ==================== 20 人模擬試跑模式（免 Firebase 可先展示） ====================
+      function loadDemo20Players() {
+        stopRaceTimers();
+        state.demoMode = true;
+        state.status = 'lobby';
+        const names = [
+          'Amber', '行銷阿明', '業務小美', '工程師Ken', '設計Yuki',
+          '人資Cindy', '財務大衛', 'PM小宇', '企劃Tina', '客服阿豪',
+          '主管Eric', '總務Lily', '品管阿哲', '法務Nina', '營運Kevin',
+          '研發小安', '採購Momo', '公關Leo', '秘書Vivi', '實習生阿寶'
+        ];
+        const teams = ['red', 'blue', 'red', 'blue', 'solo'];
+        state.players = {};
+        names.forEach((n, idx) => {
+          const id = `demo_${idx + 1}`;
+          state.players[id] = {
+            id,
+            playerNum: String(101 + idx * 17).padStart(3, '0'),
+            name: n,
+            team: teams[idx % teams.length],
+            distance: 0,
+            penalties: 0,
+            peakCps: 0,
+            finished: false,
+            finishTime: null,
+            lastPenaltyAt: 0
+          };
+        });
+        $('connStatus').className = 'status-pill demo';
+        $('connText').textContent = '模擬展示模式（20 人虛擬參賽者）';
+        switchView('lobbyView');
+        renderAllPlayerViews();
+        showToast('已載入 20 位模擬同事！點「全場同步開始遊戲」體驗大螢幕排行');
+      }
+
+      function startDemoSimulation(startedAt) {
+        clearInterval(state.demoIntervalId);
+        state.demoIntervalId = setInterval(() => {
+          if (state.status !== 'playing') return;
+          const now = Date.now();
+          Object.values(state.players).forEach((p) => {
+            if (p.finished) return;
+            if (state.phase === 'green' || state.phase === 'warning') {
+              const inc = Math.random() < (state.phase === 'warning' ? 0.35 : 0.82) ? (1 + Math.floor(Math.random() * 2)) : 0;
+              if (inc > 0) {
+                p.distance = Math.min(GOAL_DIST, (p.distance || 0) + inc);
+                p.peakCps = Math.max(p.peakCps || 0, 5 + Math.random() * 7);
+                if (p.distance >= GOAL_DIST) {
+                  p.finished = true;
+                  p.finishTime = Number(((now - startedAt) / 1000).toFixed(2));
+                }
+              }
+            } else if (state.phase === 'red') {
+              // 偶爾有人煞車不及歸零！
+              if ((p.distance || 0) > 8 && Math.random() < 0.025) {
+                p.distance = 0;
+                p.penalties = (p.penalties || 0) + 1;
+                p.lastPenaltyAt = now;
+              }
+            }
+          });
+          renderAllPlayerViews();
+        }, 260);
+      }
+
+      // ==================== 按鈕互動 ====================
+      $('applyRoomBtn').addEventListener('click', () => {
+        const val = $('roomInput').value.trim().replace(/[^A-Za-z0-9_-]/g, '') || 'VIP2026';
+        connectRoom(val);
+        showToast(`已切換至房間 ${val}`);
+      });
+
+      $('playerUrlInput').addEventListener('change', () => {
+        const url = $('playerUrlInput').value.trim();
+        if (url) renderQr(url);
+      });
+
+      $('copyUrlBtn').addEventListener('click', () => {
+        navigator.clipboard?.writeText($('playerUrlInput').value).then(() => showToast('已複製玩家掃碼網址！'));
+      });
+
+      $('soundToggleBtn').addEventListener('click', () => {
+        state.soundOn = !state.soundOn;
+        $('soundToggleBtn').textContent = state.soundOn ? '🔊 大螢幕配樂：開' : '🔇 大螢幕配樂：關';
+        if (!state.soundOn) pauseHostBgm(false);
+        else if (state.status === 'playing' && (state.phase === 'green' || state.phase === 'warning')) {
+          playHostBgm(state.phase === 'warning' ? 1.25 : 1.0);
+        }
+      });
+
+      $('demoBtn').addEventListener('click', loadDemo20Players);
+
+      $('clearRoomBtn').addEventListener('click', () => {
+        stopRaceTimers();
+        state.players = {};
+        state.status = 'lobby';
+        if (!state.demoMode && state.playersRef) {
+          state.playersRef.remove();
+          broadcastGame({ status: 'lobby', phase: 'green', timeLeft: TOTAL_TIME });
+        }
+        switchView('lobbyView');
+        renderAllPlayerViews();
+        showToast('已清空本房間名單！');
+      });
+
+      $('rosterGrid').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-kick]');
+        if (!btn) return;
+        const id = btn.dataset.kick;
+        if (state.demoMode) {
+          delete state.players[id];
+          renderAllPlayerViews();
+        } else if (state.playersRef) {
+          state.playersRef.child(id).remove();
+        }
+      });
+
+      $('startAllBtn').addEventListener('click', startSynchronizedRace);
+      $('rematchBtn').addEventListener('click', startSynchronizedRace);
+      $('finishEarlyBtn').addEventListener('click', finishRace);
+
+      $('abortRaceBtn').addEventListener('click', () => {
+        stopRaceTimers();
+        state.status = 'lobby';
+        broadcastGame({ status: 'lobby', phase: 'green', timeLeft: TOTAL_TIME });
+        switchView('lobbyView');
+      });
+
+      $('backToLobbyBtn').addEventListener('click', () => {
+        stopRaceTimers();
+        state.status = 'lobby';
+        broadcastGame({ status: 'lobby', phase: 'green', timeLeft: TOTAL_TIME });
+        switchView('lobbyView');
+      });
+
+      $('copyRankingBtn').addEventListener('click', () => {
+        const sorted = getSortedPlayers();
+        const lines = ['🏆 一二三木頭人・尾牙完整排行榜'];
+        sorted.forEach((p, idx) => {
+          const t = TEAMS[p.team] || TEAMS.solo;
+          const status = p.finished ? `通關 ${Number(p.finishTime).toFixed(2)}s` : `${p.distance || 0}m`;
+          lines.push(`第${idx + 1}名｜#${p.playerNum} ${p.name} (${t.short})｜${status}｜歸零${p.penalties || 0}次`);
+        });
+        navigator.clipboard?.writeText(lines.join('\n')).then(() => showToast('已複製 1~20 名完整排行榜文字！'));
+      });
+
+      // 初始化
+      refreshUrlAndQr();
+      initFirebase();
+    })();
+  </script>
+</body>
+</html>

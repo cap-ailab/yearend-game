@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>一二三木頭人｜年終尾牙互動遊戲入口</title>
+  <style>
+    :root {
+      --bg: #0A0A0D;
+      --card: #15151C;
+      --pink: #ED1B76;
+      --pink-bright: #FF2E88;
+      --green: #00E676;
+      --muted: #9A9AAF;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(237, 27, 118, 0.2), transparent 55%),
+        linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+      background-size: 100% 100%, 30px 30px, 30px 30px;
+    }
+    .box {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 24px;
+      padding: 32px 24px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.55);
+    }
+    .syms { display: inline-flex; gap: 14px; margin-bottom: 14px; }
+    h1 { font-size: 28px; font-weight: 900; letter-spacing: 0.08em; margin-bottom: 6px; }
+    p { font-size: 13px; color: var(--muted); margin-bottom: 24px; }
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 16px;
+      border-radius: 16px;
+      text-decoration: none;
+      font-size: 17px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      margin-bottom: 12px;
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-host {
+      background: linear-gradient(135deg, var(--pink), #B80F59);
+      color: #fff;
+      box-shadow: 0 8px 24px rgba(237, 27, 118, 0.4);
+    }
+    .btn-player {
+      background: rgba(0, 230, 118, 0.16);
+      border: 2px solid var(--green);
+      color: #fff;
+    }
+    .note { font-size: 12px; color: var(--muted); margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <main class="box">
+    <div class="syms" aria-hidden="true">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="#FF2E88" stroke-width="3"/></svg>
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><polygon points="12,3.5 21,19.5 3,19.5" stroke="#FF2E88" stroke-width="3" stroke-linejoin="round"/></svg>
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" stroke="#FF2E88" stroke-width="3" stroke-linejoin="round"/></svg>
+    </div>
+    <h1>一二三木頭人</h1>
+    <p>ONLINE RED LIGHT, GREEN LIGHT · 尾牙互動派對</p>
+    <a class="btn btn-host" href="./host.html">🖥️ 主持人投影大螢幕</a>
+    <a class="btn btn-player" href="./player.html">📱 參賽者手機進場</a>
+    <div class="note">請主持人開啟大螢幕顯示 QR Code，20 位同事掃碼即可開玩！</div>
+  </main>
+</body>
+</html>
